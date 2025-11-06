@@ -13,7 +13,8 @@
         android:text="Москва - столица России?"
         android:textSize="24sp"
         android:textStyle="bold"
-        android:layout_marginBottom="32dp" />
+        android:layout_marginBottom="32dp"
+        android:gravity="center" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -41,6 +42,15 @@
         android:layout_height="wrap_content"
         android:text="Next Question"
         android:layout_marginTop="32dp"
+        android:visibility="gone" />
+
+    <!-- Кнопка перезапуска -->
+    <Button
+        android:id="@+id/restart_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Restart Quiz"
+        android:layout_marginTop="16dp"
         android:visibility="gone" />
 
 </LinearLayout>

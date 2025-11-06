@@ -1,10 +1,13 @@
-package com.example.geoquiz  // Замените на ваш реальный package name
+package com.example.geoquiz
 
+import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
 
@@ -12,17 +15,15 @@ class MainActivity : ComponentActivity() {
     private lateinit var trueButton: Button
     private lateinit var falseButton: Button
     private lateinit var nextButton: Button
+    private lateinit var restartButton: Button
 
-    // База вопросов для викторины
     private val questionBank = listOf(
         Question("Москва - столица России?", true),
         Question("Волга впадает в Черное море?", false),
         Question("Эверест - самая высокая гора в мире?", true),
         Question("Австралия - самый большой континент?", false),
         Question("Солнце вращается вокруг Земли?", false),
-        Question("Амазонка - самая длинная река в мире?", true),
-        Question("Антарктида - самый холодный материк?", true),
-        Question("Япония находится в Европе?", false)
+        Question("Амазонка - самая длинная река в мире?", true)
     )
 
     private var currentIndex = 0
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)  // Убедитесь, что ваш XML файл называется activity_main
+        setContentView(R.layout.activity_main)
 
         initializeViews()
         setupClickListeners()
@@ -43,10 +44,10 @@ class MainActivity : ComponentActivity() {
         trueButton = findViewById(R.id.true_button)
         falseButton = findViewById(R.id.false_button)
         nextButton = findViewById(R.id.next_button)
+        restartButton = findViewById(R.id.restart_button)
     }
 
     private fun setupClickListeners() {
-        // Обработчик для кнопки True
         trueButton.setOnClickListener {
             if (!isQuizFinished) {
                 checkAnswer(true)
@@ -54,7 +55,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Обработчик для кнопки False
         falseButton.setOnClickListener {
             if (!isQuizFinished) {
                 checkAnswer(false)
@@ -62,11 +62,14 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Обработчик для кнопки Next
         nextButton.setOnClickListener {
             if (!isQuizFinished) {
                 moveToNextQuestion()
             }
+        }
+
+        restartButton.setOnClickListener {
+            restartQuiz()
         }
     }
 
@@ -82,27 +85,67 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hideAnswerButtons() {
-        // Скрываем кнопки ответов
         trueButton.visibility = android.view.View.GONE
         falseButton.visibility = android.view.View.GONE
 
-        // Показываем кнопку Next
-        nextButton.visibility = android.view.View.VISIBLE
-
-        // Если это последний вопрос, показываем финальный счет
+        // Проверяем, является ли это последним вопросом
         if (currentIndex == questionBank.size - 1) {
             isQuizFinished = true
-            showFinalScore()
             disableNextButton()
+            showResultDialog() // Показываем всплывающую панель с результатами
+        } else {
+            nextButton.visibility = android.view.View.VISIBLE
         }
     }
+
+    private fun showResultDialog() {
+        // Создаем кастомное диалоговое окно
+        val dialogView = layoutInflater.inflate(R.layout.dialog_result, null)
+
+        val resultText = dialogView.findViewById<TextView>(R.id.result_text)
+        val resultPercentage = dialogView.findViewById<TextView>(R.id.result_percentage)
+        val restartDialogButton = dialogView.findViewById<Button>(R.id.restart_dialog_button)
+        val closeDialogButton = dialogView.findViewById<Button>(R.id.close_dialog_button)
+
+        // Рассчитываем процент правильных ответов
+        val percentage = (score.toDouble() / questionBank.size * 100).toInt()
+
+        // Устанавливаем результаты
+        resultText.text = "Правильных ответов: $score из ${questionBank.size}"
+        resultPercentage.text = "$percentage%"
+
+        // Меняем цвет процентов в зависимости от результата
+        when {
+            percentage >= 80 -> resultPercentage.setTextColor(Color.GREEN)
+            percentage >= 60 -> resultPercentage.setTextColor(Color.YELLOW)
+            else -> resultPercentage.setTextColor(Color.RED)
+        }
+
+        // Создаем диалог
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setCancelable(false) // Запрещаем закрытие по клику вне диалога
+            .create()
+
+        // Обработчики кнопок диалога
+        restartDialogButton.setOnClickListener {
+            dialog.dismiss()
+            restartQuiz()
+        }
+
+        closeDialogButton.setOnClickListener {
+            dialog.dismiss()
+            // После закрытия диалога показываем кнопку перезапуска
+            restartButton.visibility = android.view.View.VISIBLE
+        }
+
+        // Показываем диалог
+        dialog.show()
+    }
+
     private fun disableNextButton() {
-        // Делаем кнопку невидимой и неактивной
         nextButton.visibility = android.view.View.GONE
         nextButton.isEnabled = false
-
-        // Можно также изменить текст или добавить сообщение
-        showToast("Тест завершен! Нажмите 'Restart' для начала заново.")
     }
 
     private fun enableNextButton() {
@@ -111,23 +154,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showAnswerButtons() {
-        // Показываем кнопки ответов
         trueButton.visibility = android.view.View.VISIBLE
         falseButton.visibility = android.view.View.VISIBLE
-
-        // Скрываем кнопку Next
         nextButton.visibility = android.view.View.GONE
     }
 
     private fun moveToNextQuestion() {
         if (currentIndex < questionBank.size - 1) {
-            // Переход к следующему вопросу
             currentIndex++
             updateQuestion()
             showAnswerButtons()
-        } else {
-            // Если вопросы закончились, начинаем заново
-            restartQuiz()
         }
     }
 
@@ -137,32 +173,15 @@ class MainActivity : ComponentActivity() {
         questionTextView.text = questionText
     }
 
-    private fun showFinalScore() {
-        // Показываем результат после последнего вопроса
-        val scoreMessage = "Тест завершен!\nВаш результат: $score/${questionBank.size}"
-
-        // Обновляем TextView чтобы показать финальный результат
-        questionTextView.text = "$scoreMessage\n\nНажмите 'Restart' для начала заново."
-    }
-
     private fun restartQuiz() {
-        // Сбрасываем викторину
         currentIndex = 0
         score = 0
         isQuizFinished = false
         updateQuestion()
         showAnswerButtons()
         enableNextButton()
+        restartButton.visibility = android.view.View.GONE // Скрываем кнопку перезапуска
         showToast("Тест начат заново!")
-    }
-
-    private fun updateUI() {
-        // Обновляем интерфейс в зависимости от состояния викторины
-        if (isQuizFinished) {
-            disableNextButton()
-        } else {
-            enableNextButton()
-        }
     }
 
     private fun showToast(message: String) {
@@ -170,5 +189,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// Data class для хранения вопроса и ответа
 data class Question(val text: String, val answer: Boolean)
