@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     private var currentIndex = 0
     private var score = 0
+    private var isQuizFinished = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,19 +48,25 @@ class MainActivity : ComponentActivity() {
     private fun setupClickListeners() {
         // Обработчик для кнопки True
         trueButton.setOnClickListener {
-            checkAnswer(true)
-            hideAnswerButtons()
+            if (!isQuizFinished) {
+                checkAnswer(true)
+                hideAnswerButtons()
+            }
         }
 
         // Обработчик для кнопки False
         falseButton.setOnClickListener {
-            checkAnswer(false)
-            hideAnswerButtons()
+            if (!isQuizFinished) {
+                checkAnswer(false)
+                hideAnswerButtons()
+            }
         }
 
         // Обработчик для кнопки Next
         nextButton.setOnClickListener {
-            moveToNextQuestion()
+            if (!isQuizFinished) {
+                moveToNextQuestion()
+            }
         }
     }
 
@@ -84,8 +91,23 @@ class MainActivity : ComponentActivity() {
 
         // Если это последний вопрос, показываем финальный счет
         if (currentIndex == questionBank.size - 1) {
+            isQuizFinished = true
             showFinalScore()
+            disableNextButton()
         }
+    }
+    private fun disableNextButton() {
+        // Делаем кнопку невидимой и неактивной
+        nextButton.visibility = android.view.View.GONE
+        nextButton.isEnabled = false
+
+        // Можно также изменить текст или добавить сообщение
+        showToast("Тест завершен! Нажмите 'Restart' для начала заново.")
+    }
+
+    private fun enableNextButton() {
+        nextButton.visibility = android.view.View.VISIBLE
+        nextButton.isEnabled = true
     }
 
     private fun showAnswerButtons() {
@@ -118,16 +140,29 @@ class MainActivity : ComponentActivity() {
     private fun showFinalScore() {
         // Показываем результат после последнего вопроса
         val scoreMessage = "Тест завершен!\nВаш результат: $score/${questionBank.size}"
-        showToast(scoreMessage)
+
+        // Обновляем TextView чтобы показать финальный результат
+        questionTextView.text = "$scoreMessage\n\nНажмите 'Restart' для начала заново."
     }
 
     private fun restartQuiz() {
         // Сбрасываем викторину
         currentIndex = 0
         score = 0
+        isQuizFinished = false
         updateQuestion()
         showAnswerButtons()
+        enableNextButton()
         showToast("Тест начат заново!")
+    }
+
+    private fun updateUI() {
+        // Обновляем интерфейс в зависимости от состояния викторины
+        if (isQuizFinished) {
+            disableNextButton()
+        } else {
+            enableNextButton()
+        }
     }
 
     private fun showToast(message: String) {
